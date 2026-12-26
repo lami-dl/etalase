@@ -12,8 +12,10 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import KartuProduk from '@/components/KartuProduk';
 import { LayarError, LayarMemuat } from '@/components/LayarStatus';
+import TombolFilter from '@/components/TombolFilter';
 import { WARNA } from '@/constants/warna';
 import { ambilDaftarProduk } from '@/lib/api';
+import { muatFavorit, simpanFavorit } from '@/lib/favorit';
 
 export default function Beranda() {
   const router = useRouter();
@@ -22,6 +24,7 @@ export default function Beranda() {
   const [pesanError, setPesanError] = useState('');
   const [favorit, setFavorit] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
+  const [hanyaFavorit, setHanyaFavorit] = useState(false);
   const [menyegarkan, setMenyegarkan] = useState(false);
   const [kategoriAktif, setKategoriAktif] = useState('semua');
   const [urutTermurah, setUrutTermurah] = useState(false);
@@ -41,7 +44,13 @@ export default function Beranda() {
 
   useEffect(() => {
     muatProduk();
+    muatFavoritTersimpan();
   }, []);
+
+  async function muatFavoritTersimpan() {
+    const tersimpan = await muatFavorit();
+    setFavorit(tersimpan);
+  }
 
   // Menarik daftar ke bawah: ambil data lagi tanpa layar memuat penuh.
   async function segarkan() {
@@ -57,11 +66,14 @@ export default function Beranda() {
   }
 
   function ubahFavorit(id) {
+    let favoritBaru;
     if (favorit.includes(id)) {
-      setFavorit(favorit.filter((idFavorit) => idFavorit !== id));
+      favoritBaru = favorit.filter((idFavorit) => idFavorit !== id);
     } else {
-      setFavorit([...favorit, id]);
+      favoritBaru = [...favorit, id];
     }
+    setFavorit(favoritBaru);
+    simpanFavorit(favoritBaru);
   }
 
   if (memuat) {
@@ -78,11 +90,15 @@ export default function Beranda() {
     ...new Set(daftarProduk.map((produk) => produk.category)),
   ];
 
-  const produkTampil = daftarProduk.filter(
-    (produk) =>
-      (kategoriAktif === 'semua' || produk.category === kategoriAktif) &&
-      produk.title.toLowerCase().includes(kataKunci.toLowerCase())
-  );
+  const produkTampil = daftarProduk.filter((produk) => {
+    const cocokKataKunci = produk.title
+      .toLowerCase()
+      .includes(kataKunci.toLowerCase());
+    const cocokKategori =
+      kategoriAktif === 'semua' || produk.category === kategoriAktif;
+    const cocokFavorit = !hanyaFavorit || favorit.includes(produk.id);
+    return cocokKataKunci && cocokKategori && cocokFavorit;
+  });
 
   // Tombol "Termurah": urutkan dari harga terendah tanpa mengubah array asli.
   const produkUrut = urutTermurah
@@ -113,6 +129,21 @@ export default function Beranda() {
               />
             </Pressable>
           )}
+        </View>
+
+        <View style={styles.barisFilter}>
+          <TombolFilter
+            label="Semua"
+            ikon="grid-outline"
+            aktif={!hanyaFavorit}
+            onTekan={() => setHanyaFavorit(false)}
+          />
+          <TombolFilter
+            label={`Favorit (${favorit.length})`}
+            ikon="heart"
+            aktif={hanyaFavorit}
+            onTekan={() => setHanyaFavorit(true)}
+          />
         </View>
 
         <ScrollView
@@ -184,13 +215,23 @@ export default function Beranda() {
           />
         )}
         ListEmptyComponent={
-          <View style={styles.kosong}>
-            <Ionicons name="search-outline" size={56} color={WARNA.garis} />
-            <Text style={styles.judulKosong}>Produk tidak ditemukan</Text>
-            <Text style={styles.teksKosong}>
-              Coba kata kunci lain, misalnya "watch" atau "apple".
-            </Text>
-          </View>
+          hanyaFavorit && favorit.length === 0 ? (
+            <View style={styles.kosong}>
+              <Ionicons name="heart-outline" size={56} color={WARNA.garis} />
+              <Text style={styles.judulKosong}>Belum ada favorit</Text>
+              <Text style={styles.teksKosong}>
+                Tekan ikon hati pada produk untuk menyimpannya di sini.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.kosong}>
+              <Ionicons name="search-outline" size={56} color={WARNA.garis} />
+              <Text style={styles.judulKosong}>Produk tidak ditemukan</Text>
+              <Text style={styles.teksKosong}>
+                Coba kata kunci lain, misalnya "watch" atau "apple".
+              </Text>
+            </View>
+          )
         }
       />
     </View>
@@ -233,6 +274,11 @@ const styles = StyleSheet.create({
     color: WARNA.teks,
   },
   gulirKategori: {
+    marginTop: 12,
+  },
+  barisFilter: {
+    flexDirection: 'row',
+    gap: 8,
     marginTop: 12,
   },
   daftarKategori: {
