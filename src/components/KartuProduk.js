@@ -3,10 +3,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
 // Kartu untuk satu produk. Data produk dikirim lewat props `produk`.
-// `favorit` (true/false) dan `onTekanFavorit` (fungsi) dikirim oleh Beranda.
-export default function KartuProduk({ produk, favorit, onTekanFavorit }) {
+// `favorit` (true/false), `onTekan` (fungsi membuka detail), dan
+// `onTekanFavorit` (fungsi) dikirim oleh Beranda.
+export default function KartuProduk({
+  produk,
+  favorit,
+  onTekan,
+  onTekanFavorit,
+}) {
   return (
-    <View style={styles.kartu}>
+    <Pressable style={styles.kartu} onPress={onTekan}>
       <View style={styles.wadahGambar}>
         <Image
           source={{ uri: produk.thumbnail }}
@@ -40,7 +46,7 @@ export default function KartuProduk({ produk, favorit, onTekanFavorit }) {
           </View>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
