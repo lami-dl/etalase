@@ -34,6 +34,17 @@
           "backgroundColor": "#4F46E5"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "d9356f9d-71ed-49b4-bee3-c07a695f8289"
+      }
+    },
+    "owner": "lamidl"
   }
 }
